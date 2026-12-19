@@ -1,0 +1,30 @@
+type: http
+name: ntfy
+log_level: info
+
+# Optional batching & retry settings
+group_wait: 30s
+group_threshold: 10
+max_retry: 3
+timeout: 10s
+
+url: https://ntfy.sh/${NTFY_TOPIC}
+method: POST
+
+headers:
+  Content-Type: "text/plain"
+  Title: "CrowdSec Trigger"
+  Tags: "warning"
+
+format: |
+  {{range . -}}
+  {{$alert := . -}}
+  {{if .Decisions -}}
+  {{range .Decisions -}}
+  {{.Value}} banned ({{.Type}}) for {{.Duration}} — {{.Scenario}}
+  https://app.crowdsec.net/cti/{{.Value}}
+  {{end -}}
+  {{else -}}
+  {{.Message}} ({{.Scenario}})
+  {{end -}}
+  {{end -}}

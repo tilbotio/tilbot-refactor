@@ -1,0 +1,17 @@
+source: file
+filenames:
+  - /var/log/nginx/access.log
+labels:
+  type: nginx
+---
+source: file
+filenames:
+  - /var/log/nginx/error.log
+labels:
+  type: nginx
+---
+source: file
+filenames:
+  - /var/log/auth.log
+labels:
+  type: syslog

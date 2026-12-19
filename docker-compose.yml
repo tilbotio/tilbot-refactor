@@ -10,8 +10,10 @@ services:
     ports:
       - "443:5173"
     restart: unless-stopped
+    command: ["/bin/sh", "-c", "rm -f /var/log/nginx/access.log /var/log/nginx/error.log && touch /var/log/nginx/access.log /var/log/nginx/error.log && exec nginx -g 'daemon off;'"]
     volumes:
       - ./nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - nginx_logs:/var/log/nginx
       - type: bind
         source: ${TLS_CERT_FILE:-./certs/fullchain.pem}
         target: /etc/nginx/certs/fullchain.pem
@@ -29,6 +31,28 @@ services:
       interval: 10s
       timeout: 2s
       retries: 20
+    networks:
+      tbwebnetwork:
+
+  crowdsec:
+    image: crowdsecurity/crowdsec:latest
+    depends_on:
+      frontend:
+        condition: service_healthy
+    restart: unless-stopped
+    environment:
+      COLLECTIONS: "crowdsecurity/nginx crowdsecurity/linux crowdsecurity/sshd"
+      NTFY_TOPIC: ${NTFY_TOPIC}
+    ports:
+      - "127.0.0.1:8080:8080"
+    volumes:
+      - crowdsec_data:/var/lib/crowdsec/data
+      - crowdsec_config:/etc/crowdsec
+      - ./crowdsec/acquis.yaml:/etc/crowdsec/acquis.yaml:ro
+      - ./crowdsec/profiles.yaml:/etc/crowdsec/profiles.yaml:ro
+      - ./crowdsec/notifications/ntfy.yaml:/etc/crowdsec/notifications/ntfy.yaml:ro
+      - nginx_logs:/var/log/nginx:ro
+      - /var/log/auth.log:/var/log/auth.log:ro
     networks:
       tbwebnetwork:
 
@@ -111,7 +135,6 @@ services:
     volumes:
       - mongodb:/data/db
       - ./db/init.js:/docker-entrypoint-initdb.d/init.js:ro
-    entrypoint: sh -ec "exec docker-entrypoint.sh mongod >/dev/null 2>&1"
     networks:
       tbdbnetwork:    
 
@@ -139,6 +162,9 @@ volumes:
   project-data:
   public-project-data:
   admin-secret:
+  nginx_logs:
+  crowdsec_data:
+  crowdsec_config:
 
 networks:
   tbwebnetwork:
@@ -153,7 +179,6 @@ networks:
     driver: bridge
     ipam:
       driver: default
-
 
 secrets:
   initial_admin_password:
