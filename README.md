@@ -142,3 +142,25 @@ docker-compose -p tilbot-test --profile testing down -t 0 -v --remove-orphans
 
 The test deployment has separate database and project volumes. On first startup
 it copies the host project-file directories into its own project volumes.
+
+## Monitoring
+CrowdSec is running in a Docker container, connected to system and nginx logs. It can be connected to ntfy.sh for alerts.
+
+To actually remediate and not just monitor, it is recommended to install a Firewall Bouncer:
+
+```sh
+curl -s https://packagecloud.io/install/repositories/crowdsec/crowdsec/script.deb.sh | sudo bash
+sudo apt install crowdsec-firewall-bouncer-iptables
+```
+
+Then an API key needs to be generated and set:
+
+```sh
+docker exec -it [CrowdSec container] cscli bouncers add firewall
+```
+
+Note down the API key given, and add it to `/etc/crowdsec/bouncers/crowdsec-firewall-bouncer.yaml` on the host. Also uncomment `DOCKER-USER` in this configuration file. Then restart the bouncer:
+
+```sh
+sudo systemctl restart crowdsec-firewall-bouncer
+```
